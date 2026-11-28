@@ -1,0 +1,9 @@
+[build]
+  command = "npm run build"
+
+[build.environment]
+  # Pixel ID é público por design (NEXT_PUBLIC_) e precisa ir no bundle do browser
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_META_PIXEL_ID"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
