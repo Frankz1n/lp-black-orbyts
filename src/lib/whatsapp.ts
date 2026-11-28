@@ -1,17 +1,12 @@
 import {
-  formatBudgetLabel,
-  urgencyOptions,
+  labelFromOptions,
+  priceFitOptions,
+  projectTypeOptions,
+  startWhenOptions,
   type LeadValues,
 } from "./lead-schema";
 
 export const WHATSAPP_NUMBER = "5551989573146";
-
-function labelFromOptions<T extends string>(
-  options: readonly { value: T; label: string }[],
-  value: T,
-): string {
-  return options.find((option) => option.value === value)?.label ?? value;
-}
 
 export function formatWhatsAppDisplay(digits: string): string {
   const clean = digits.replace(/\D/g, "").slice(0, 11);
@@ -49,8 +44,10 @@ export function buildOwnerLeadMessage(
     "",
     `👤 *Nome:* ${lead.name}`,
     `📱 *WhatsApp:* ${formatWhatsAppDisplay(lead.whatsapp)}`,
-    `⚡ *Urgência:* ${labelFromOptions(urgencyOptions, lead.urgency)}`,
-    `💰 *Investimento:* ${formatBudgetLabel(lead)}`,
+    `🧩 *Projeto:* ${labelFromOptions(projectTypeOptions, lead.projectType)}`,
+    `📝 *Problema:* ${lead.problem}`,
+    `💰 *BF R$ 3.490 faz sentido:* ${labelFromOptions(priceFitOptions, lead.priceFit)}`,
+    `⏱ *Começar:* ${labelFromOptions(startWhenOptions, lead.startWhen)}`,
     "",
     `👉 *Chamar cliente:* ${buildCustomerChatUrl(lead.whatsapp)}`,
     `🕐 ${createdAt}`,

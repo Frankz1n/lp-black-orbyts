@@ -73,9 +73,9 @@ export async function POST(request: Request) {
     console.info("[lead]", {
       id: stored.id,
       name: stored.name,
-      urgency: stored.urgency,
-      budget: stored.budget,
-      budgetCustom: stored.budgetCustom,
+      projectType: stored.projectType,
+      priceFit: stored.priceFit,
+      startWhen: stored.startWhen,
       whatsapp: stored.whatsapp,
       notified: notify.sent,
       channel: notify.channel,

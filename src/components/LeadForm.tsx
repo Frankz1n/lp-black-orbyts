@@ -12,34 +12,50 @@ import {
 import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
-  budgetOptions,
-  formatCurrencyInput,
   leadSchema,
-  parseCurrencyDigits,
-  urgencyOptions,
-  type BudgetValue,
-  type UrgencyValue,
+  priceFitOptions,
+  projectTypeOptions,
+  startWhenOptions,
+  type PriceFitValue,
+  type ProjectTypeValue,
+  type StartWhenValue,
 } from "@/lib/lead-schema";
 import { saveLeadToIndexedDb } from "@/lib/leads-idb";
 import { readMetaCookies, trackMetaLead } from "@/lib/meta-pixel";
 import { formatWhatsAppDisplay, quickWhatsAppUrl } from "@/lib/whatsapp";
 
-type StepId = "welcome" | "name" | "urgency" | "budget" | "whatsapp" | "done";
+type StepId =
+  | "welcome"
+  | "name"
+  | "projectType"
+  | "problem"
+  | "priceFit"
+  | "whatsapp"
+  | "startWhen"
+  | "done";
 
-const QUESTION_STEPS: StepId[] = ["name", "urgency", "budget", "whatsapp"];
+const QUESTION_STEPS: StepId[] = [
+  "name",
+  "projectType",
+  "problem",
+  "priceFit",
+  "whatsapp",
+  "startWhen",
+];
 
 export function LeadForm() {
   const [step, setStep] = useState<StepId>("welcome");
   const [name, setName] = useState("");
-  const [urgency, setUrgency] = useState<UrgencyValue | "">("");
-  const [budget, setBudget] = useState<BudgetValue | "">("");
-  const [budgetCustom, setBudgetCustom] = useState("");
+  const [projectType, setProjectType] = useState<ProjectTypeValue | "">("");
+  const [problem, setProblem] = useState("");
+  const [priceFit, setPriceFit] = useState<PriceFitValue | "">("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [startWhen, setStartWhen] = useState<StartWhenValue | "">("");
   const [website, setWebsite] = useState("");
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
-  const customBudgetRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const questionIndex = QUESTION_STEPS.indexOf(step);
   const progress =
@@ -56,50 +72,44 @@ export function LeadForm() {
       const parts = name.trim().split(/\s+/).filter(Boolean);
       return name.trim().length >= 5 && parts.length >= 2;
     }
-    if (step === "urgency") return Boolean(urgency);
-    if (step === "budget") {
-      if (!budget) return false;
-      if (budget === "personalizado") {
-        const amount = Number(budgetCustom.replace(/\D/g, ""));
-        return Boolean(budgetCustom) && amount >= 100;
-      }
-      return true;
-    }
+    if (step === "projectType") return Boolean(projectType);
+    if (step === "problem") return problem.trim().length >= 20;
+    if (step === "priceFit") return Boolean(priceFit);
     if (step === "whatsapp") {
       const digits = whatsapp.replace(/\D/g, "");
       return digits.length >= 10 && digits.length <= 11;
     }
+    if (step === "startWhen") return Boolean(startWhen);
     return true;
-  }, [step, name, urgency, budget, budgetCustom, whatsapp]);
+  }, [step, name, projectType, problem, priceFit, whatsapp, startWhen]);
 
   useEffect(() => {
     if (step === "name" || step === "whatsapp") {
       inputRef.current?.focus();
     }
-  }, [step]);
-
-  useEffect(() => {
-    if (step === "budget" && budget === "personalizado") {
-      customBudgetRef.current?.focus();
+    if (step === "problem") {
+      textareaRef.current?.focus();
     }
-  }, [step, budget]);
+  }, [step]);
 
   function goBack() {
     setError("");
     if (step === "name") setStep("welcome");
-    if (step === "urgency") setStep("name");
-    if (step === "budget") setStep("urgency");
-    if (step === "whatsapp") setStep("budget");
+    if (step === "projectType") setStep("name");
+    if (step === "problem") setStep("projectType");
+    if (step === "priceFit") setStep("problem");
+    if (step === "whatsapp") setStep("priceFit");
+    if (step === "startWhen") setStep("whatsapp");
   }
 
   function goNextFromChoice() {
     if (!canContinue) return;
     setError("");
-    if (step === "urgency") setStep("budget");
-    else if (step === "budget") setStep("whatsapp");
+    if (step === "projectType") setStep("problem");
+    else if (step === "priceFit") setStep("whatsapp");
   }
 
-  function submitLead() {
+  function submitLead(startWhenOverride?: StartWhenValue) {
     if (website.trim()) {
       setStep("done");
       return;
@@ -107,10 +117,11 @@ export function LeadForm() {
 
     const parsed = leadSchema.safeParse({
       name,
-      urgency,
-      budget,
-      budgetCustom: budget === "personalizado" ? budgetCustom : undefined,
+      projectType,
+      problem,
+      priceFit,
       whatsapp,
+      startWhen: startWhenOverride ?? startWhen,
       website,
     });
 
@@ -178,43 +189,54 @@ export function LeadForm() {
     }
 
     if (step === "name") {
-      setStep("urgency");
+      setStep("projectType");
       return;
     }
 
-    if (step === "urgency" || step === "budget") {
+    if (step === "projectType" || step === "priceFit") {
       goNextFromChoice();
       return;
     }
 
+    if (step === "problem") {
+      setStep("priceFit");
+      return;
+    }
+
     if (step === "whatsapp") {
+      setStep("startWhen");
+      return;
+    }
+
+    if (step === "startWhen") {
       submitLead();
     }
   }
 
   function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === "Enter" && canContinue) {
+    if (event.key === "Enter" && !event.shiftKey && canContinue) {
+      if (step === "problem") return;
       event.preventDefault();
       handleContinue();
     }
   }
 
-  function selectUrgency(value: UrgencyValue) {
-    setUrgency(value);
+  function selectProjectType(value: ProjectTypeValue) {
+    setProjectType(value);
     setError("");
-    window.setTimeout(() => setStep("budget"), 180);
+    window.setTimeout(() => setStep("problem"), 180);
   }
 
-  function selectBudget(value: BudgetValue) {
-    setBudget(value);
+  function selectPriceFit(value: PriceFitValue) {
+    setPriceFit(value);
     setError("");
-
-    if (value === "personalizado") {
-      return;
-    }
-
-    setBudgetCustom("");
     window.setTimeout(() => setStep("whatsapp"), 180);
+  }
+
+  function selectStartWhen(value: StartWhenValue) {
+    setStartWhen(value);
+    setError("");
+    window.setTimeout(() => submitLead(value), 180);
   }
 
   return (
@@ -260,7 +282,7 @@ export function LeadForm() {
             </h1>
 
             <p className="tf-lead">
-              Sistema ou app sob medida para organizar sua operação. Quatro
+              Sistema ou app sob medida para organizar sua operação. Algumas
               perguntas rápidas — menos de 1 minuto.
             </p>
 
@@ -317,21 +339,21 @@ export function LeadForm() {
               </form>
             ) : null}
 
-            {step === "urgency" ? (
+            {step === "projectType" ? (
               <div className="tf-step">
                 <h2>
-                  Qual sua urgência para iniciar esse projeto? <span>*</span>
+                  Que tipo de projeto você quer desenvolver? <span>*</span>
                 </h2>
-                <p className="tf-hint">Para melhor lhe atendermos com rapidez.</p>
-                <div className="tf-options" role="listbox" aria-label="Urgência">
-                  {urgencyOptions.map((option, index) => (
+                <p className="tf-hint">Escolha a opção que mais combina com o que você precisa.</p>
+                <div className="tf-options" role="listbox" aria-label="Tipo de projeto">
+                  {projectTypeOptions.map((option, index) => (
                     <button
                       key={option.value}
                       type="button"
                       role="option"
-                      aria-selected={urgency === option.value}
-                      className={urgency === option.value ? "selected" : ""}
-                      onClick={() => selectUrgency(option.value)}
+                      aria-selected={projectType === option.value}
+                      className={projectType === option.value ? "selected" : ""}
+                      onClick={() => selectProjectType(option.value)}
                     >
                       <b>{String.fromCharCode(65 + index)}</b>
                       {option.label}
@@ -350,49 +372,55 @@ export function LeadForm() {
               </div>
             ) : null}
 
-            {step === "budget" ? (
-              <div className="tf-step">
+            {step === "problem" ? (
+              <form className="tf-step" onSubmit={handleContinue}>
                 <h2>
-                  Qual a disponibilidade de investir nos primeiros passos?{" "}
+                  Conte um pouco mais do problema que você quer solucionar{" "}
                   <span>*</span>
                 </h2>
                 <p className="tf-hint">
-                  Diga-nos quanto você gostaria de iniciar investindo no
-                  desenvolvimento.
+                  Quanto mais contexto, mais rápido nosso consultor consegue te ajudar.
                 </p>
-                <div className="tf-options" role="listbox" aria-label="Investimento">
-                  {budgetOptions.map((option, index) => (
+                <textarea
+                  ref={textareaRef}
+                  className="tf-textarea"
+                  required
+                  minLength={20}
+                  maxLength={1200}
+                  rows={5}
+                  placeholder="Ex.: Preciso organizar pedidos, estoque e financeiro em um só lugar..."
+                  value={problem}
+                  onChange={(event) => setProblem(event.target.value)}
+                />
+                {error ? <p className="tf-error">{error}</p> : null}
+                <button className="tf-ok" type="submit" disabled={!canContinue}>
+                  OK
+                </button>
+              </form>
+            ) : null}
+
+            {step === "priceFit" ? (
+              <div className="tf-step">
+                <h2>
+                  O valor promocional da Black Friday de R$&nbsp;3.490 faz sentido
+                  pra você? <span>*</span>
+                </h2>
+                <p className="tf-hint">Resposta rápida — sem compromisso.</p>
+                <div className="tf-options" role="listbox" aria-label="Valor promocional">
+                  {priceFitOptions.map((option, index) => (
                     <button
                       key={option.value}
                       type="button"
                       role="option"
-                      aria-selected={budget === option.value}
-                      className={budget === option.value ? "selected" : ""}
-                      onClick={() => selectBudget(option.value)}
+                      aria-selected={priceFit === option.value}
+                      className={priceFit === option.value ? "selected" : ""}
+                      onClick={() => selectPriceFit(option.value)}
                     >
                       <b>{String.fromCharCode(65 + index)}</b>
                       {option.label}
                     </button>
                   ))}
                 </div>
-
-                {budget === "personalizado" ? (
-                  <label className="tf-custom-budget">
-                    Qual valor você tinha em mente?
-                    <input
-                      ref={customBudgetRef}
-                      className="tf-input"
-                      inputMode="numeric"
-                      placeholder="R$ 0"
-                      value={formatCurrencyInput(budgetCustom)}
-                      onChange={(event) =>
-                        setBudgetCustom(parseCurrencyDigits(event.target.value))
-                      }
-                      onKeyDown={handleKeyDown}
-                    />
-                  </label>
-                ) : null}
-
                 {error ? <p className="tf-error">{error}</p> : null}
                 <button
                   className="tf-ok"
@@ -408,7 +436,7 @@ export function LeadForm() {
             {step === "whatsapp" ? (
               <form className="tf-step" onSubmit={handleContinue} onKeyDown={handleKeyDown}>
                 <h2>
-                  Qual é o seu (DDD) + Telefone com WhatsApp? <span>*</span>
+                  Qual é o seu telefone com WhatsApp? <span>*</span>
                 </h2>
                 <p className="tf-hint">
                   Informe o número que poderemos usar para contato.
@@ -445,20 +473,52 @@ export function LeadForm() {
                 </div>
 
                 {error ? <p className="tf-error">{error}</p> : null}
-                <button className="tf-ok" type="submit" disabled={!canContinue || isPending}>
-                  {isPending ? "Enviando..." : "OK"}
+                <button className="tf-ok" type="submit" disabled={!canContinue}>
+                  OK
                 </button>
                 <p className="tf-enter">pressione Enter ↵</p>
               </form>
+            ) : null}
+
+            {step === "startWhen" ? (
+              <div className="tf-step">
+                <h2>
+                  Quando você precisa começar esse projeto? <span>*</span>
+                </h2>
+                <p className="tf-hint">Isso nos ajuda a priorizar o atendimento.</p>
+                <div className="tf-options" role="listbox" aria-label="Quando começar">
+                  {startWhenOptions.map((option, index) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="option"
+                      aria-selected={startWhen === option.value}
+                      className={startWhen === option.value ? "selected" : ""}
+                      onClick={() => selectStartWhen(option.value)}
+                      disabled={isPending}
+                    >
+                      <b>{String.fromCharCode(65 + index)}</b>
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                {error ? <p className="tf-error">{error}</p> : null}
+                <button
+                  className="tf-ok"
+                  type="button"
+                  disabled={!canContinue || isPending}
+                  onClick={() => handleContinue()}
+                >
+                  {isPending ? "Enviando..." : "OK"}
+                </button>
+              </div>
             ) : null}
 
             {step === "done" ? (
               <section className="tf-step tf-done" aria-live="polite">
                 <h2>Recebemos seu interesse.</h2>
                 <p className="tf-hint">
-                  Seu contato foi salvo com sucesso.
-                  <br />
-                  Nossa equipe vai te chamar no WhatsApp em breve.
+                  Um de nossos consultores irá entrar em contato com você em breve.
                 </p>
                 <a className="tf-primary" href={quickWhatsAppUrl} target="_blank" rel="noreferrer">
                   Prefere falar agora? WhatsApp

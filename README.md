@@ -21,7 +21,7 @@ npm start
 ## Fluxo de leads (estilo Typeform / YayForms)
 
 1. Tela de boas-vindas com oferta Black Friday
-2. 4 perguntas: nome completo → urgência → investimento → WhatsApp
+2. Perguntas: nome → tipo de projeto → problema → valor BF → WhatsApp → quando começar
 3. Validação com Zod + honeypot anti-bot
 4. `POST /api/leads` salva em `data/leads.json` + IndexedDB no navegador
 5. Notifica o WhatsApp da Orbyts (CallMeBot / webhook)

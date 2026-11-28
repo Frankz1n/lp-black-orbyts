@@ -420,7 +420,8 @@ a {
   color: #8a9690;
 }
 
-.tf-input {
+.tf-input,
+.tf-textarea {
   width: 100%;
   margin-top: clamp(18px, 4vw, 24px);
   padding: 12px 2px;
@@ -428,17 +429,35 @@ a {
   border-bottom: 2px solid rgba(15, 23, 20, 0.14);
   background: transparent;
   color: var(--ink);
+  font: inherit;
   font-size: clamp(1.05rem, 4vw, 1.4rem);
   outline: none;
   transition: border-color 0.2s ease;
 }
 
-.tf-input:focus {
+.tf-input:focus,
+.tf-textarea:focus {
   border-bottom-color: var(--green);
 }
 
-.tf-input::placeholder {
+.tf-input::placeholder,
+.tf-textarea::placeholder {
   color: #a3aea8;
+}
+
+.tf-textarea {
+  min-height: 140px;
+  padding: 14px 14px;
+  border: 1px solid rgba(15, 23, 20, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  font-size: clamp(0.98rem, 3.2vw, 1.08rem);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.tf-textarea:focus {
+  border-color: rgba(var(--green-rgb), 0.55);
 }
 
 .tf-phone {
@@ -475,19 +494,6 @@ a {
   margin-top: clamp(16px, 3.5vw, 22px);
 }
 
-.tf-custom-budget {
-  display: grid;
-  gap: 8px;
-  margin-top: 18px;
-  color: var(--ink-2);
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.tf-custom-budget .tf-input {
-  margin-top: 0;
-}
-
 .tf-options button {
   display: flex;
   align-items: center;
@@ -500,6 +506,7 @@ a {
   background: rgba(255, 255, 255, 0.78);
   color: var(--ink);
   text-align: left;
+  line-height: 1.35;
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
   -webkit-tap-highlight-color: transparent;
